@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <Nullable>enable</Nullable>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <BlazorDisableThrowNavigationException>true</BlazorDisableThrowNavigationException>
+    </PropertyGroup>
+
+    <ItemGroup>
+      <Content Include="APBD_Task10.Api.csproj" />
+      <Content Include="APBD_Task10.Blazor\APBD_Task10.Blazor.csproj" />
+      <Content Include="APBD_Task10.sln" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="APBD_Task10.Blazor\{Pages,Shared,Layout,State,Services,wwwroot\js}\" />
+    </ItemGroup>
+
+</Project>
