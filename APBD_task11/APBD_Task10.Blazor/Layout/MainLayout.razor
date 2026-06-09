@@ -1,0 +1,35 @@
+@inherits LayoutComponentBase
+@inject StateContainer State
+using global::APBD_task11.APBD_Task10.Blazor.State
+@implements IDisposable
+
+<div class="layout">
+    <nav class="sidebar">
+        <div class="sidebar-title">Student Panel</div>
+        <NavLink href="/students" Match="NavLinkMatch.Prefix">Students</NavLink>
+        <NavLink href="/students/create">Add Student</NavLink>
+        <NavLink href="/observed">
+            Observed
+            @if (State.Observed.Count > 0)
+            {
+                <span class="badge">@State.Observed.Count</span>
+            }
+        </NavLink>
+    </nav>
+
+    <main class="content">
+        @Body
+    </main>
+</div>
+
+@code {
+    protected override void OnInitialized()
+    {
+        State.OnChange += StateHasChanged;
+    }
+
+    public void Dispose()
+    {
+        State.OnChange -= StateHasChanged;
+    }
+}

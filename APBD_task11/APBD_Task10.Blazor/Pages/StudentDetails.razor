@@ -1,0 +1,176 @@
+@page "/students/{Id:int}"
+@inject StudentsApiClient Api
+@inject StateContainer State
+@inject IJSRuntime JS
+@using global::APBD_task11.APBD_Task10.Blazor.Models
+@using global::APBD_task11.APBD_Task10.Blazor.Services
+@using global::APBD_task11.APBD_Task10.Blazor.State
+@using Microsoft.JSInterop
+@implements IAsyncDisposable
+
+<PageTitle>Student Details</PageTitle>
+
+<ErrorBoundary>
+    <ChildContent>
+        @if (_loading)
+        {
+            <LoadingPanel Message="Loading student details..." />
+        }
+        else if (_error is not null)
+        {
+            <ApiError Message="@_error" />
+        }
+        else if (_student is not null)
+        {
+            <h2>@_student.FirstName @_student.LastName</h2>
+            <p><strong>Index:</strong> @_student.IndexNumber</p>
+            <p>
+                <strong>Email:</strong> @_student.Email
+                <button @onclick="CopyEmail">Copy email</button>
+            </p>
+            <p><strong>Semester:</strong> @_student.Semester</p>
+
+            @if (State.IsObserved(Id))
+            {
+                <button @onclick="() => State.Remove(Id)">Remove from observed</button>
+            }
+            else
+            {
+                <button @onclick="() => State.Add(_student)">Add to observed</button>
+            }
+
+            <h3>Enrolled Courses</h3>
+            @if (_courses.Count == 0)
+            {
+                <p>No courses assigned yet.</p>
+            }
+            else
+            {
+                <ul>
+                    @foreach (var c in _courses)
+                    {
+                        <li>@c.Name (@c.Ects ECTS)</li>
+                    }
+                </ul>
+            }
+
+            <h3>Assign a Course</h3>
+            <EditForm Model="_assignForm" OnValidSubmit="AssignCourse">
+                <DataAnnotationsValidator />
+                <ValidationSummary />
+
+                <div class="field">
+                    <label>Course</label>
+                    <InputSelect @bind-Value="_assignForm.CourseId">
+                        <option value="0">-- select --</option>
+                        @foreach (var c in _availableCourses)
+                        {
+                            <option value="@c.Id">@c.Name</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => _assignForm.CourseId" />
+                </div>
+
+                <button type="submit">Assign</button>
+
+                @if (_assignSuccess)
+                {
+                    <span class="success">Course assigned!</span>
+                }
+            </EditForm>
+        }
+    </ChildContent>
+    <ErrorContent>
+        <ApiError Message="An error occurred while rendering this page." />
+    </ErrorContent>
+</ErrorBoundary>
+
+@code {
+    [Parameter] public int Id { get; set; }
+
+    private StudentDto? _student;
+    private List<CourseDto> _courses = new();
+    private List<CourseDto> _availableCourses = new();
+    private AssignCourseForm _assignForm = new();
+    private bool _loading = true;
+    private string? _error;
+    private bool _assignSuccess;
+    private IJSObjectReference? _jsModule;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _availableCourses = await Api.GetCoursesAsync() ?? new();
+        }
+        catch
+        {
+            _availableCourses = new();
+        }
+    }
+
+    protected override async Task OnParametersSetAsync()
+    {
+        _loading = true;
+        _error = null;
+        _assignSuccess = false;
+
+        try
+        {
+            _student = await Api.GetStudentAsync(Id);
+            if (_student is null)
+            {
+                _error = "Student not found.";
+                return;
+            }
+            _courses = await Api.GetStudentCoursesAsync(Id) ?? new();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load student: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (firstRender)
+        {
+            _jsModule = await JS.InvokeAsync<IJSObjectReference>("import", "./js/site.js");
+        }
+    }
+
+    private async Task CopyEmail()
+    {
+        if (_jsModule is not null && _student is not null)
+        {
+            await _jsModule.InvokeVoidAsync("copyToClipboard", _student.Email);
+        }
+    }
+
+    private async Task AssignCourse()
+    {
+        try
+        {
+            await Api.AssignCourseAsync(Id, _assignForm.CourseId);
+            _courses = await Api.GetStudentCoursesAsync(Id) ?? new();
+            _assignForm = new();
+            _assignSuccess = true;
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not assign course: {ex.Message}";
+        }
+    }
+
+    public async ValueTask DisposeAsync()
+    {
+        if (_jsModule is not null)
+        {
+            await _jsModule.DisposeAsync();
+        }
+    }
+}

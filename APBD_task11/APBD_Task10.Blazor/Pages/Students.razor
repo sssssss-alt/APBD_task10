@@ -1,0 +1,77 @@
+@page "/students"
+using APBD_Task10.Blazor.Models
+using APBD_task11.APBD_Task10.Blazor.Services
+using APBD_task11.APBD_Task10.Blazor.State
+@inject StudentsApiClient Api
+@inject StateContainer State
+
+<PageTitle>Students</PageTitle>
+
+<h2>Students</h2>
+
+<ErrorBoundary>
+    <ChildContent>
+        @if (_loading)
+        {
+            <LoadingPanel Message="Loading students..." />
+        }
+        else if (_error is not null)
+        {
+            <ApiError Message="@_error" />
+        }
+        else
+        {
+            <DataTable TItem="StudentDto" Items="_students">
+                <Header>
+                    <th>Index</th>
+                    <th>Name</th>
+                    <th>Email</th>
+                    <th>Semester</th>
+                    <th>Actions</th>
+                </Header>
+                <Row Context="student">
+                    <td>@student.IndexNumber</td>
+                    <td>@student.FirstName @student.LastName</td>
+                    <td>@student.Email</td>
+                    <td>@student.Semester</td>
+                    <td>
+                        <a href="/students/@student.Id">Details</a>
+                        @if (State.IsObserved(student.Id))
+                        {
+                            <button @onclick="() => State.Remove(student.Id)">Unwatch</button>
+                        }
+                        else
+                        {
+                            <button @onclick="() => State.Add(student)">Watch</button>
+                        }
+                    </td>
+                </Row>
+            </DataTable>
+        }
+    </ChildContent>
+    <ErrorContent>
+        <ApiError Message="Something went wrong while rendering the student list." />
+    </ErrorContent>
+</ErrorBoundary>
+
+@code {
+    private List<StudentDto> _students = new();
+    private bool _loading = true;
+    private string? _error;
+
+    protected override async Task OnInitializedAsync()
+    {
+        try
+        {
+            _students = await Api.GetStudentsAsync() ?? new();
+        }
+        catch (Exception ex)
+        {
+            _error = $"Could not load students: {ex.Message}";
+        }
+        finally
+        {
+            _loading = false;
+        }
+    }
+}

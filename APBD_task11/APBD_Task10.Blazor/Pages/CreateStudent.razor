@@ -1,0 +1,91 @@
+@page "/students/create"
+@using global::APBD_task11.APBD_Task10.Blazor.Models
+@using global::APBD_task11.APBD_Task10.Blazor.Services
+@inject StudentsApiClient Api
+@inject NavigationManager Nav 
+
+<PageTitle>Create Student</PageTitle>
+
+<h2>New Student</h2>
+
+<EditForm Model="_form" OnValidSubmit="Submit">
+    <DataAnnotationsValidator />
+    <ValidationSummary />
+
+    <div class="field">
+        <label>Index Number</label>
+        <InputText @bind-Value="_form.IndexNumber" />
+        <ValidationMessage For="() => _form.IndexNumber" />
+    </div>
+
+    <div class="field">
+        <label>First Name</label>
+        <InputText @bind-Value="_form.FirstName" />
+        <ValidationMessage For="() => _form.FirstName" />
+    </div>
+
+    <div class="field">
+        <label>Last Name</label>
+        <InputText @bind-Value="_form.LastName" />
+        <ValidationMessage For="() => _form.LastName" />
+    </div>
+
+    <div class="field">
+        <label>Email</label>
+        <InputText @bind-Value="_form.Email" />
+        <ValidationMessage For="() => _form.Email" />
+    </div>
+
+    <div class="field">
+        <label>Semester (1–8)</label>
+        <InputNumber @bind-Value="_form.Semester" />
+        <ValidationMessage For="() => _form.Semester" />
+    </div>
+
+    <button type="submit" disabled="@_saving">
+        @(_saving ? "Saving..." : "Create Student")
+    </button>
+
+    @if (_error is not null)
+    {
+        <ApiError Message="@_error" />
+    }
+</EditForm>
+
+@code {
+    private readonly CreateStudentForm _form = new();
+    private bool _saving;
+    private string? _error;
+
+    private async Task Submit()
+    {
+        _saving = true;
+        _error = null;
+
+        try
+        {
+            var dto = new StudentDto
+            {
+                IndexNumber = _form.IndexNumber,
+                FirstName = _form.FirstName,
+                LastName = _form.LastName,
+                Email = _form.Email,
+                Semester = _form.Semester
+            };
+
+            var created = await Api.CreateStudentAsync(dto);
+            if (created is not null)
+            {
+                Nav.NavigateTo($"/students/{created.Id}");
+            }
+        }
+        catch (Exception ex)
+        {
+            _error = $"Failed to create student: {ex.Message}";
+        }
+        finally
+        {
+            _saving = false;
+        }
+    }
+}
